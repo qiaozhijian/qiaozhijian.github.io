@@ -1,0 +1,371 @@
+---
+layout: barron
+title: "CSMapping: Scalable Crowdsourced Semantic Mapping with Generative Map Priors for Autonomous Driving"
+permalink: /csmapping/
+description: "CSMapping fuses noisy map detections from many drives into one semantic map, using a diffusion prior learned from HD maps."
+hide_page_header: true
+hide_nav: true
+hide_footer: true
+wrap_class: csm-shell
+body_class: csm-body
+stylesheet: /static/css/csmapping.css?v=20261208-apple4
+script: /static/js/csmapping.js?v=20261208-apple4
+mathjax: true
+og_image: /media/csmapping/figures/teaser-panels.webp
+---
+
+<aside class="csm-side" aria-label="On this page">
+  <button class="csm-side-toggle" type="button" aria-controls="csm-side-links" aria-expanded="false">Contents</button>
+  <nav class="csm-side-links" id="csm-side-links">
+    <a href="#problem">Problem</a>
+    <a href="#overview">Method overview</a>
+    <a href="#single">Single-drive mapping</a>
+    <a href="#crowd">Crowdsourced mapping</a>
+    <a href="#conditions">SD maps and images</a>
+    <a href="#larger">Larger maps</a>
+    <a href="#code">Code and data</a>
+    <a href="#bibtex">BibTeX</a>
+  </nav>
+</aside>
+
+<article class="csm-page" id="top">
+  <header class="csm-hero">
+    <h1>CSMapping: Scalable Crowdsourced Semantic Mapping with Generative Map Priors for Autonomous Driving</h1>
+    <p class="csm-authors">
+      <a href="{{ '/' | relative_url }}">Zhijian Qiao</a><sup>1*</sup>,
+      Zehuan Yu<sup>1*</sup>, Tong Li<sup>1</sup>, Chih-Chung Chou<sup>3</sup>, Wenchao Ding<sup>2</sup>,
+      <a href="https://scholar.google.com.hk/citations?user=u8Q0_xsAAAAJ&amp;hl=zh-CN&amp;oi=ao">Shaojie Shen</a><sup>1</sup>
+    </p>
+    <p class="csm-affiliations"><sup>1</sup>HKUST &nbsp; <sup>2</sup>Fudan University &nbsp; <sup>3</sup>Zhuoyu Technology &nbsp; <sup>*</sup>Equal contribution</p>
+    <div class="csm-actions">
+      <a class="csm-button is-primary" href="https://arxiv.org/abs/2512.03510"><span>Paper</span></a>
+      <a class="csm-button" href="https://github.com/HKUST-Aerial-Robotics/CSMapping"><i class="fab fa-github" aria-hidden="true"></i><span>Code</span></a>
+      <a class="csm-button" href="https://huggingface.co/GeorgeJay98/CSMapping"><span aria-hidden="true">🤗</span><span>Weights</span></a>
+      <a class="csm-button" href="https://huggingface.co/datasets/GeorgeJay98/CSMapping-data"><span aria-hidden="true">🤗</span><span>Data</span></a>
+    </div>
+    <figure class="csm-card csm-teaser">
+      <video loop muted playsinline controls preload="metadata" poster="{{ '/media/csmapping/figures/crowdsourced-poster.webp' | relative_url }}">
+        <source src="{{ '/media/csmapping/videos/crowdsourced.mp4' | relative_url }}" type="video/mp4">
+      </video>
+    </figure>
+    <p class="csm-caption">18 nuScenes drives through one area in Boston: detections in, map out.</p>
+  </header>
+
+  <section class="csm-band" id="problem">
+    <div class="csm-inner">
+      <h2>Crowdsourced mapping from noisy, incomplete observations</h2>
+      <p>Production cars run online detectors for crosswalks, lane dividers and road edges. <b>CSMapping fuses these detections from many drives into one semantic map that keeps improving as more drives arrive.</b> Two problems make the fusion hard:</p>
+      <ul class="csm-points">
+        <li><b>Noise.</b> A drive can misplace, miss or bend a road element, and many drives can repeat the same error.</li>
+        <li><b>Gaps.</b> Cars only cover the roads they drive, so parts of every area stay unobserved.</li>
+      </ul>
+      <figure class="csm-card csm-media is-medium">
+        <img src="{{ '/media/csmapping/figures/teaser-panels.webp' | relative_url }}" alt="Accumulated crowdsourced detections at a roundabout and the CSMapping map with generated unobserved areas" width="1400" height="518" loading="lazy">
+      </figure>
+      <p class="csm-caption">Left: accumulated detections. Right: the CSMapping map; orange boxes mark areas no car observed.</p>
+    </div>
+  </section>
+
+  <section class="csm-band" id="overview">
+    <div class="csm-inner">
+      <h2>Method overview</h2>
+            <figure class="csm-card csm-overview">
+      <svg class="is-wide" viewBox="0 0 860 290" role="img" aria-label="Pipeline: crowdsourced detections, vector mapping, initial vector map, inversion and latent optimization in a diffusion prior learned from HD maps, final map. An optional SD map conditions the prior.">
+        <defs>
+          <marker id="csm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+          </marker>
+        </defs>
+        <image href="{{ '/media/csmapping/figures/overview-obs.webp' | relative_url }}" x="4" y="36" width="150" height="150"/>
+        <rect x="4" y="36" width="150" height="150" fill="none" stroke="#c8c8c8"/>
+        <text x="79" y="210" text-anchor="middle">Crowdsourced</text>
+        <text x="79" y="228" text-anchor="middle">detections</text>
+
+        <line x1="160" y1="111" x2="190" y2="111" stroke="#555" stroke-width="1.6" marker-end="url(#csm-arrow)"/>
+        <rect x="194" y="81" width="124" height="60" rx="10" fill="#eef4fb" stroke="#4a86c8" stroke-width="1.6"/>
+        <text x="256" y="108" text-anchor="middle">Vector</text>
+        <text x="256" y="128" text-anchor="middle">mapping</text>
+        <line x1="320" y1="111" x2="348" y2="111" stroke="#555" stroke-width="1.6" marker-end="url(#csm-arrow)"/>
+
+        <image href="{{ '/media/csmapping/figures/overview-initial.webp' | relative_url }}" x="352" y="36" width="150" height="150"/>
+        <rect x="352" y="36" width="150" height="150" fill="none" stroke="#c8c8c8"/>
+        <text x="427" y="210" text-anchor="middle">Initial</text>
+        <text x="427" y="228" text-anchor="middle">vector map</text>
+
+        <line x1="506" y1="111" x2="544" y2="111" stroke="#555" stroke-width="1.6" marker-end="url(#csm-arrow)"/>
+        <text x="525" y="101" text-anchor="middle" class="note">invert</text>
+        <rect x="548" y="58" width="140" height="106" rx="10" fill="#fdf3e8" stroke="#e8913a" stroke-width="1.6"/>
+        <text x="618" y="82" text-anchor="middle">Latent optimization</text>
+        <path d="M578,132 C598,132 604,96 618,96 C632,96 638,132 658,132" fill="#f8dcc0" stroke="#e8913a" stroke-width="1.4"/>
+        <text x="618" y="152" text-anchor="middle" class="note" style="fill:#c46a14">prior from HD maps</text>
+        <line x1="690" y1="111" x2="704" y2="111" stroke="#555" stroke-width="1.6" marker-end="url(#csm-arrow)"/>
+
+        <image href="{{ '/media/csmapping/figures/overview-final.webp' | relative_url }}" x="708" y="36" width="150" height="150"/>
+        <rect x="708" y="36" width="150" height="150" fill="none" stroke="#c8c8c8"/>
+        <text x="783" y="210" text-anchor="middle">CSMapping</text>
+        <text x="783" y="228" text-anchor="middle">map</text>
+
+        <rect x="600" y="222" width="128" height="36" rx="8" fill="#f5f5f5" stroke="#8a8a8a" stroke-width="1.4"/>
+        <text x="664" y="245" text-anchor="middle" class="note">SD map (optional)</text>
+        <line x1="664" y1="220" x2="664" y2="168" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#csm-arrow)"/>
+
+        <path d="M79,240 L79,280 L572,280 L572,168" fill="none" stroke="#3a9a4a" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#csm-arrow)"/>
+        <rect x="226" y="268" width="196" height="22" fill="#ffffff"/>
+        <text x="324" y="285" text-anchor="middle" class="note" style="fill:#2f7d3c">observation loss</text>
+      </svg>
+      <svg class="is-phone" viewBox="0 0 360 330" role="img" aria-label="Pipeline: crowdsourced detections, vector mapping, initial vector map, inversion and latent optimization in a diffusion prior learned from HD maps, final map.">
+        <defs>
+          <marker id="csm-arrow-phone" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+          </marker>
+        </defs>
+        <image href="{{ '/media/csmapping/figures/overview-obs.webp' | relative_url }}" x="4" y="8" width="104" height="104"/>
+        <rect x="4" y="8" width="104" height="104" fill="none" stroke="#c8c8c8"/>
+        <text x="56" y="128" text-anchor="middle" class="tiny">Crowdsourced</text>
+        <text x="56" y="144" text-anchor="middle" class="tiny">detections</text>
+        <line x1="112" y1="60" x2="128" y2="60" stroke="#555" stroke-width="1.4" marker-end="url(#csm-arrow-phone)"/>
+        <rect x="131" y="38" width="98" height="44" rx="8" fill="#eef4fb" stroke="#4a86c8" stroke-width="1.4"/>
+        <text x="180" y="57" text-anchor="middle" class="tiny">Vector</text>
+        <text x="180" y="73" text-anchor="middle" class="tiny">mapping</text>
+        <line x1="231" y1="60" x2="248" y2="60" stroke="#555" stroke-width="1.4" marker-end="url(#csm-arrow-phone)"/>
+        <image href="{{ '/media/csmapping/figures/overview-initial.webp' | relative_url }}" x="252" y="8" width="104" height="104"/>
+        <rect x="252" y="8" width="104" height="104" fill="none" stroke="#c8c8c8"/>
+        <text x="304" y="130" text-anchor="middle" class="tiny">Initial vector map</text>
+        <line x1="304" y1="138" x2="304" y2="170" stroke="#555" stroke-width="1.4" marker-end="url(#csm-arrow-phone)"/>
+        <text x="312" y="158" class="tiny" style="fill:#555">invert</text>
+        <rect x="214" y="174" width="142" height="88" rx="8" fill="#fdf3e8" stroke="#e8913a" stroke-width="1.4"/>
+        <text x="285" y="194" text-anchor="middle" class="tiny">Latent optimization</text>
+        <path d="M250,240 C266,240 272,208 285,208 C298,208 304,240 320,240" fill="#f8dcc0" stroke="#e8913a" stroke-width="1.2"/>
+        <text x="285" y="256" text-anchor="middle" class="tiny" style="fill:#c46a14">prior from HD maps</text>
+        <rect x="236" y="292" width="98" height="30" rx="6" fill="#f5f5f5" stroke="#8a8a8a" stroke-width="1.2"/>
+        <text x="285" y="311" text-anchor="middle" class="tiny">SD map (optional)</text>
+        <line x1="285" y1="290" x2="285" y2="266" stroke="#8a8a8a" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#csm-arrow-phone)"/>
+        <line x1="212" y1="218" x2="112" y2="218" stroke="#555" stroke-width="1.4" marker-end="url(#csm-arrow-phone)"/>
+        <image href="{{ '/media/csmapping/figures/overview-final.webp' | relative_url }}" x="4" y="166" width="104" height="104"/>
+        <rect x="4" y="166" width="104" height="104" fill="none" stroke="#c8c8c8"/>
+        <text x="56" y="288" text-anchor="middle" class="tiny">CSMapping map</text>
+      </svg>
+      </figure>
+      <p class="csm-caption">A nuScenes test area with sparse observations. Gray marks unobserved areas.</p>
+      <ol class="csm-steps">
+        <li><b>Learn a map prior.</b> A latent diffusion model learns to generate HD-map patches, optionally conditioned on an OpenStreetMap road skeleton (SD map). It never sees crowdsourced observations.</li>
+        <li><b>Start from a vector map.</b> Each road element is fitted as a curve to the detections. The result is inverted into a latent, so the search starts from the street the cars drove.</li>
+        <li><b>Search the prior.</b> Find the latent whose generated map best explains the detections \(\mathcal{Z}\):
+          <div class="math-display" role="math" aria-label="constrained maximum-likelihood estimation in the latent space">
+            \[
+            \mathbf{x}_T^{*}=\arg\max_{\mathbf{x}_T\in\mathcal{G}_d}\; \log p\big(\mathcal{Z}\mid G_\theta(\mathbf{x}_T)\big).
+            \]
+          </div>
+          \(G_\theta\) decodes a latent \(\mathbf{x}_T\) into a map, and \(\mathcal{G}_d\) keeps the latent Gaussian-like so the map stays plausible. The loss counts only observed pixels; the prior fills the rest.
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="csm-band" id="single">
+    <div class="csm-inner">
+      <h2>Single-drive mapping</h2>
+      <p>The vector-mapping step also works on its own for one drive and improves both detectors on nuScenes and Argoverse 2.</p>
+      <ul class="csm-points">
+        <li>Detections are matched along each curve with continuous dynamic time warping (CDTW) <a class="citation" href="https://arxiv.org/abs/2012.00464">[1]</a>, which also handles U-turns.</li>
+        <li>Each curve is fitted robustly <a class="citation" href="https://arxiv.org/abs/1909.08605">[2]</a>, so detections that disagree are ignored.</li>
+      </ul>
+      <figure class="csm-card csm-media is-video">
+        <video controls muted playsinline preload="metadata" poster="{{ '/media/csmapping/figures/single-drive-poster.webp' | relative_url }}">
+          <source src="{{ '/media/csmapping/videos/single-drive-scene-0093.mp4' | relative_url }}" type="video/mp4">
+        </video>
+      </figure>
+      <p class="csm-caption">nuScenes <code>scene-0093</code> with MapTracker <a class="citation" href="https://arxiv.org/abs/2403.15951">[3]</a> detections. Thin lines: past frames. Bold lines: the current frame.</p>
+      <div class="csm-switch is-narrow" data-switch>
+        <div class="csm-seg" role="group" aria-label="More single drives">
+          <button type="button" data-target="s0108">scene-0108</button>
+          <button type="button" data-target="s0221">scene-0221</button>
+          <button type="button" data-target="s0329">scene-0329</button>
+          <button type="button" data-target="s0962">scene-0962</button>
+        </div>
+        <div class="csm-card csm-pad">
+          <div class="csm-cols is-3"><span>Stitched detections</span><span>CSMapping</span><span>HD map</span></div>
+          {% assign single_scenes = "0108,0221,0329,0962" | split: "," %}
+          {% for s in single_scenes %}
+            <div data-panel="s{{ s }}"><img src="{{ '/media/csmapping/single/scene-' | append: s | append: '.webp' | relative_url }}" alt="Stitched detections, CSMapping vector map and HD map for nuScenes scene-{{ s }}" loading="lazy"></div>
+          {% endfor %}
+        </div>
+      </div>
+      <p class="csm-caption">More nuScenes drives with MapTracker detections. Gray: the driven path.</p>
+      <div class="csm-table-wrap">
+        <table class="csm-table">
+          <thead>
+            <tr><th>mIoU (%)</th><th>nuScenes<br>MapTRv2</th><th>nuScenes<br>MapTracker</th><th>AV2<br>MapTRv2</th><th>AV2<br>MapTracker</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Per-frame detections</td><td>22.54</td><td>37.49</td><td>28.91</td><td>41.45</td></tr>
+            <tr><td>Grid voting <a class="citation" href="https://arxiv.org/abs/2106.02527">[4]</a></td><td>15.28</td><td>35.94</td><td>27.67</td><td>40.43</td></tr>
+            <tr><td>MonoLAM <a class="citation" href="https://arxiv.org/abs/2307.11653">[5]</a></td><td>28.02</td><td>36.98</td><td>28.16</td><td>39.95</td></tr>
+            <tr class="is-ours"><td>CSMapping vector map</td><td>32.13</td><td>40.30</td><td>32.04</td><td>42.68</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="csm-note">150 validation drives per column. Detectors: MapTRv2 <a class="citation" href="https://arxiv.org/abs/2308.05736">[6]</a> and MapTracker <a class="citation" href="https://arxiv.org/abs/2403.15951">[3]</a>. AV2: Argoverse 2.</p>
+    </div>
+  </section>
+
+  <section class="csm-band" id="crowd">
+    <div class="csm-inner">
+      <h2>Crowdsourced mapping on nuScenes</h2>
+      
+      <ul class="csm-points">
+        <li><b>Benchmark.</b> 100 m × 100 m areas in nuScenes <a class="citation" href="https://arxiv.org/abs/1903.11027">[7]</a>, 12.8 drives per area on average.</li>
+        <li><b>Prior.</b> Trained on 190,000 HD-map patches away from the test areas.</li>
+        <li><b>Scores.</b> <i>Visible</i> covers observed pixels; <i>Full</i> covers the whole area.</li>
+      </ul>
+      <div class="csm-switch is-wide" data-switch>
+        <div class="csm-seg" role="group" aria-label="Test areas">
+          <button type="button" data-target="e1">Example 1</button>
+          <button type="button" data-target="e2">Example 2</button>
+          <button type="button" data-target="e3">Example 3</button>
+          <button type="button" data-target="e4">Example 4</button>
+        </div>
+        <div class="csm-card csm-pad">
+          <div class="csm-cols is-3"><span>Accumulated observations</span><span>CSMapping</span><span>HD map</span></div>
+          {% for i in (1..4) %}
+            {% assign r = i | prepend: "e" %}
+            <div data-panel="{{ r }}">
+              <video loop muted playsinline controls preload="none" poster="{{ '/media/csmapping/regions/example-' | append: i | append: '.webp' | relative_url }}" aria-label="Crowdsourced optimization example">
+                <source src="{{ '/media/csmapping/regions/example-' | append: i | append: '.mp4' | relative_url }}" type="video/mp4">
+              </video>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      <p class="csm-caption">Selected areas, from the initial vector map through all 60 optimization steps. Gray: unobserved.</p>
+      <div class="csm-table-wrap">
+        <table class="csm-table">
+          <thead>
+            <tr><th>mIoU (%)</th><th>Visible</th><th>Full</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Grid voting <a class="citation" href="https://arxiv.org/abs/2106.02527">[4]</a></td><td>47.4</td><td>44.2</td></tr>
+            <tr><td>Neural Map Prior <a class="citation" href="https://arxiv.org/abs/2304.08481">[8]</a>, adapted</td><td>52.0</td><td>49.0</td></tr>
+            <tr><td>Vector map (the starting point)</td><td>53.6</td><td>50.2</td></tr>
+            <tr><td>Classifier guidance <a class="citation" href="https://arxiv.org/abs/2105.05233">[9]</a>, same prior</td><td>56.5</td><td>53.3</td></tr>
+            <tr><td>CSMapping without SD map</td><td>58.1</td><td>54.6</td></tr>
+            <tr class="is-ours"><td>CSMapping</td><td>59.3</td><td>56.1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="csm-note">Mean IoU of crosswalk, divider and road edge. On a large proprietary dataset with six classes, CSMapping reaches 55.4%, against 53.2% for grid voting and 47.3% for the detections.</p>
+    </div>
+  </section>
+
+  <section class="csm-band" id="conditions">
+    <div class="csm-inner">
+      <h2>Conditioning on SD maps and camera images</h2>
+
+      <h3 class="csm-sub">SD maps control what is generated</h3>
+      <ul class="csm-points">
+        <li>The SD map tells the prior where roads run in the parts no car observed.</li>
+        <li>A different SD map yields a different layout there, while the observed part still follows the observations.</li>
+      </ul>
+      <div class="csm-compare" data-sd data-base="{{ '/media/csmapping/sdc/' | relative_url }}">
+        <div class="csm-seg" role="group" aria-label="Example area">
+          <button type="button" data-example="000">Example 1</button>
+          <button type="button" data-example="008">Example 2</button>
+          <button type="button" data-example="017">Example 3</button>
+        </div>
+        <div class="csm-compare-row">
+          <figure><img data-role="obs" alt="Observations" width="512" height="512"><figcaption>Observations</figcaption></figure>
+          <figure class="is-focus"><img data-role="output" alt="CSMapping output" width="512" height="512"><figcaption>CSMapping with <span data-label>SD map 1</span></figcaption></figure>
+        </div>
+        <div class="csm-seg" role="group" aria-label="SD map given to the prior">
+          <button type="button" data-condition="sd1" data-text="SD map 1">SD map 1 (original)</button>
+          <button type="button" data-condition="sd2" data-text="SD map 2">SD map 2</button>
+          <button type="button" data-condition="sd3" data-text="SD map 3">SD map 3</button>
+        </div>
+        <p class="csm-caption">Light gray: no reliable observation. Dark gray lines: the SD map given to the prior.</p>
+      </div>
+
+      <h3 class="csm-sub">Camera images keep the map current</h3>
+      <ul class="csm-points">
+        <li>When a road changes, old observations go stale, and grid voting needs many new drives to outvote them.</li>
+        <li>On the proprietary dataset, the prior also takes the latest surround-view images.</li>
+        <li>In simulated changes, CSMapping kept the changed element at least as accurate as before in 80–93% of the samples.</li>
+      </ul>
+      <div class="csm-switch" data-switch>
+        <div class="csm-seg" role="group" aria-label="Simulated change">
+          <button type="button" data-target="u1">Split a divider</button>
+          <button type="button" data-target="u2">Delete a divider</button>
+          <button type="button" data-target="u3">Deform a road edge</button>
+        </div>
+        {% assign updates = "split_lane,delete_element,deform_border" | split: "," %}
+        {% for u in updates %}
+          <div data-panel="u{{ forloop.index }}">
+            <img class="csm-cameras" src="{{ '/media/csmapping/update/' | append: u | append: '-cameras.webp' | relative_url }}" alt="Current front and surround-view camera images" loading="lazy">
+            <div class="csm-update-row">
+              <figure><img src="{{ '/media/csmapping/update/' | append: u | append: '-stale-obs.webp' | relative_url }}" alt="Stale observations" loading="lazy"><figcaption>Stale observations</figcaption></figure>
+              <figure><img src="{{ '/media/csmapping/update/' | append: u | append: '-grid.webp' | relative_url }}" alt="Grid voting" loading="lazy"><figcaption>Grid voting</figcaption></figure>
+              <figure class="is-focus"><img src="{{ '/media/csmapping/update/' | append: u | append: '-csmapping.webp' | relative_url }}" alt="CSMapping with images" loading="lazy"><figcaption>CSMapping</figcaption></figure>
+              <figure><img src="{{ '/media/csmapping/update/' | append: u | append: '-hd-map.webp' | relative_url }}" alt="HD map" loading="lazy"><figcaption>HD map</figcaption></figure>
+            </div>
+          </div>
+        {% endfor %}
+        <p class="csm-caption">Top: the current camera images. Red ellipses mark the changed region.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="csm-band" id="larger">
+    <div class="csm-inner">
+      <h2>Larger maps</h2>
+      <p>The prior covers one 100 m × 100 m patch. A larger map is split into overlapping submaps whose latents are optimized together in a factor graph, so neighbors agree where they overlap.</p>
+      <ul class="csm-points">
+        <li><b>Example below.</b> 22 submaps with centers about 10 m apart, optimized jointly on one GPU with about 13 GB of memory.</li>
+        <li><b>Evaluation.</b> 25 larger nuScenes maps, with 10.8 submaps and about 63,000 m² of covered area each on average. Joint optimization raises the visible-area mIoU from 53.1% to 55.2% (grid voting: 43.0%).</li>
+      </ul>
+      <div class="csm-card csm-pad csm-wide">
+        <div class="csm-cols is-4"><span>Observations</span><span>HD map</span><span>Submaps one by one</span><span>Joint optimization</span></div>
+        <div class="csm-grid is-4">
+          {% assign global_cols = "obs_image,gt_image,000,000_ba" | split: "," %}
+          {% assign global_labels = "Observations,HD map,Submaps one by one,Joint optimization" | split: "," %}
+          {% for c in global_cols %}<figure class="csm-cell"><img src="{{ '/media/csmapping/global/' | append: c | append: '.webp' | relative_url }}" alt="Larger-map example: {{ global_labels[forloop.index0] }}" loading="lazy"><figcaption>{{ global_labels[forloop.index0] }}</figcaption></figure>{% endfor %}
+        </div>
+      </div>
+      <p class="csm-caption">The top street was never observed; the prior completes it. Joint optimization also removes seams between submaps.</p>
+    </div>
+  </section>
+
+  <section class="csm-band" id="code">
+    <div class="csm-inner">
+      <h2>Code and data</h2>
+      <div class="csm-release">
+        <a class="csm-card csm-tile" href="https://github.com/HKUST-Aerial-Robotics/CSMapping"><b>Code</b><span>Single-drive mapping, prior training with and without SD maps, crowdsourced evaluation and the demo renderers.</span></a>
+        <a class="csm-card csm-tile" href="https://huggingface.co/GeorgeJay98/CSMapping"><b>Weights</b><span>Retrained with the paper's recipe; within 0.5 points of the paper's scores.</span></a>
+        <a class="csm-card csm-tile" href="https://huggingface.co/datasets/GeorgeJay98/CSMapping-data"><b>Data</b><span>Prepared from nuScenes, Argoverse 2 and OpenStreetMap, for non-commercial research.</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="csm-band" id="bibtex">
+    <div class="csm-inner">
+      <h2 class="is-small">BibTeX</h2>
+{% raw %}      <pre><code>@article{qiao2025csmapping,
+  title   = {{CSMapping}: Scalable Crowdsourced Semantic Mapping with Generative Map Priors for Autonomous Driving},
+  author  = {Qiao, Zhijian and Yu, Zehuan and Li, Tong and Chou, Chih-Chung and Ding, Wenchao and Shen, Shaojie},
+  journal = {arXiv preprint arXiv:2512.03510},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2512.03510}
+}</code></pre>{% endraw %}
+      <h2 class="is-small" id="references">References</h2>
+      <ol class="csm-references">
+        <li><a href="https://arxiv.org/abs/2012.00464">(k, ℓ)-Medians Clustering of Trajectories Using Continuous Dynamic Time Warping.</a></li>
+        <li><a href="https://arxiv.org/abs/1909.08605">Graduated Non-Convexity for Robust Spatial Perception: From Non-Minimal Solvers to Global Outlier Rejection.</a></li>
+        <li><a href="https://arxiv.org/abs/2403.15951">MapTracker: Tracking with Strided Memory Fusion for Consistent Vector HD Mapping.</a></li>
+        <li><a href="https://arxiv.org/abs/2106.02527">RoadMap: A Light-Weight Semantic Map for Visual Localization towards Autonomous Driving.</a></li>
+        <li><a href="https://arxiv.org/abs/2307.11653">Online Monocular Lane Mapping Using Catmull-Rom Spline.</a></li>
+        <li><a href="https://arxiv.org/abs/2308.05736">MapTRv2: An End-to-End Framework for Online Vectorized HD Map Construction.</a></li>
+        <li><a href="https://arxiv.org/abs/1903.11027">nuScenes: A Multimodal Dataset for Autonomous Driving.</a></li>
+        <li><a href="https://arxiv.org/abs/2304.08481">Neural Map Prior for Autonomous Driving.</a></li>
+        <li><a href="https://arxiv.org/abs/2105.05233">Diffusion Models Beat GANs on Image Synthesis.</a></li>
+      </ol>
+    </div>
+  </section>
+</article>
