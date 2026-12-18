@@ -8,7 +8,7 @@ hide_nav: true
 hide_footer: true
 wrap_class: merope-paper-shell
 body_class: merope-paper-body
-stylesheet: /static/css/merope.css?v=20260923-compact-v6
+stylesheet: /static/css/merope.css?v=20261218
 script: /static/js/merope.js?v=20260923-compact-v6
 mathjax: true
 og_image: /media/merope/figures/og-nuscenes.png
@@ -24,20 +24,31 @@ panshot_more:
 <article class="merope-page">
   <header class="merope-hero">
     <h1>MeRoPE: Metric Rotary Position Embedding for Camera-Controlled Video Generation</h1>
+    <p class="merope-venue"><a href="https://openreview.net/forum?id=RAEvAORlmQ" aria-label="ICLR 2027 paper on OpenReview">ICLR 2027</a></p>
     <p class="merope-authors">
-      <a href="{{ '/' | relative_url }}">Zhijian Qiao</a><sup>1</sup>,
-      Xinjiang Wang<sup>2</sup>, Jiajie Chen<sup>2</sup>, Haoming Huang<sup>2</sup>,
-      Meng Li<sup>2</sup>, Chih-Chung Chou<sup>2</sup>, Jing Wang<sup>2</sup>,
-      <a href="https://scholar.google.com.hk/citations?user=u8Q0_xsAAAAJ&amp;hl=zh-CN&amp;oi=ao">Shaojie Shen</a><sup>1</sup>
+      <span><a href="{{ '/' | relative_url }}">Zhijian Qiao</a><sup>1</sup></span>,
+      <span>Xinjiang Wang<sup>2</sup></span>,
+      <span>Jiajie Chen<sup>2</sup></span>,
+      <span>Haoming Huang<sup>2</sup></span>,
+      <span>Meng Li<sup>2</sup></span>,
+      <span>Chih-Chung Chou<sup>2</sup></span>,
+      <span>Jing Wang<sup>2</sup></span>,
+      <span><a href="https://scholar.google.com.hk/citations?user=u8Q0_xsAAAAJ&amp;hl=zh-CN&amp;oi=ao">Shaojie Shen</a><sup>1</sup></span>
     </p>
     <p class="merope-affiliations"><sup>1</sup>HKUST &nbsp;&nbsp; <sup>2</sup>Zhuoyu Technology</p>
     <div class="merope-actions">
       <a class="merope-button" href="https://arxiv.org/abs/2609.01252">
         <i class="fas fa-file-pdf" aria-hidden="true"></i><span>Paper</span>
       </a>
-      <span class="merope-button is-disabled" aria-disabled="true">
-        <i class="fab fa-github" aria-hidden="true"></i><span>Code coming soon</span>
-      </span>
+      <a class="merope-button" href="https://github.com/ZYT-AIM/MeRoPE">
+        <i class="fab fa-github" aria-hidden="true"></i><span>Core code</span>
+      </a>
+      <a class="merope-button" href="https://github.com/ZYT-AIM/MeRoPE-Driving" aria-label="Driving code on GitHub">
+        <i class="fab fa-github" aria-hidden="true"></i><span>Driving</span>
+      </a>
+      <a class="merope-button" href="https://github.com/ZYT-AIM/MeRoPE-PanShot" aria-label="PanShot code on GitHub">
+        <i class="fab fa-github" aria-hidden="true"></i><span>PanShot</span>
+      </a>
     </div>
     <aside class="merope-toc-shell is-open" aria-label="Page navigation">
       <nav class="merope-toc" id="merope-toc" aria-label="On this page" aria-hidden="false">
@@ -348,14 +359,14 @@ panshot_more:
 
   <section class="merope-section" id="bibtex">
     <h2>BibTeX</h2>
-    <pre><code>@article{qiao2026merope,
-  title  = {MeRoPE: Metric Rotary Position Embedding for Camera-Controlled Video Generation},
-  author = {Qiao, Zhijian and Wang, Xinjiang and Chen, Jiajie and Huang, Haoming and
-            Li, Meng and Chou, Chih-Chung and Wang, Jing and Shen, Shaojie},
-  journal = {arXiv preprint arXiv:2609.01252},
-  year    = {2026},
-  url     = {https://arxiv.org/abs/2609.01252}
-}</code></pre>
+    <pre><code>{% raw %}@inproceedings{qiao2027merope,
+  title = {{MeRoPE}: Metric Rotary Position Embedding for Camera-Controlled Video Generation},
+  author = {Zhijian Qiao and Xinjiang Wang and Jiajie Chen and Haoming Huang and
+            Meng Li and Chih-Chung Chou and Jing Wang and Shaojie Shen},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year = {2027},
+  url = {https://openreview.net/forum?id=RAEvAORlmQ}
+}{% endraw %}</code></pre>
   </section>
 
   <section class="merope-section paper-references" id="references">

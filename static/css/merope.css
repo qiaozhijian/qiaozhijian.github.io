@@ -34,12 +34,18 @@
 
 .merope-hero h1 {
   max-width: 840px;
-  margin: 0 auto 25px;
+  margin: 0 auto 12px;
   color: #363636;
   font-size: 38px;
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.2;
+  text-wrap: balance;
+}
+
+.merope-venue {
+  margin: 0 0 16px;
+  font-weight: 700;
 }
 
 .merope-authors {
@@ -48,6 +54,11 @@
   color: #4a4a4a;
   line-height: 1.55;
   text-align: center;
+  text-wrap: balance;
+}
+
+.merope-authors span {
+  white-space: nowrap;
 }
 
 .merope-authors sup,
@@ -72,6 +83,7 @@
   display: inline-flex;
   min-height: 36px;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   padding: 0 16px;
   border-radius: 999px;
@@ -82,12 +94,6 @@
 
 .merope-button:hover {
   background: #e6efff;
-}
-
-.merope-button.is-disabled {
-  background: #f5f5f5;
-  color: #7a7a7a !important;
-  cursor: default;
 }
 
 .merope-toc-shell {
@@ -947,6 +953,10 @@ figcaption {
   .merope-paper-body.merope-toc-is-open {
     overflow: hidden;
   }
+
+  .merope-hero {
+    padding-top: 72px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -954,10 +964,6 @@ figcaption {
   .merope-paper-shell {
     padding-right: 18px;
     padding-left: 18px;
-  }
-
-  .merope-hero {
-    padding-top: 38px;
   }
 
   .merope-hero h1 {
@@ -1043,8 +1049,14 @@ figcaption {
     font-size: 14px;
   }
 
+  .merope-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 132px));
+  }
+
   .merope-button {
-    width: auto;
+    min-height: 44px;
+    padding: 0 8px;
   }
 }
 
