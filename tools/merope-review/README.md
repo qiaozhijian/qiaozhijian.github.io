@@ -14,7 +14,8 @@ Real2Sim scenes 2, 4, 5 and 6 were rendered on a white canvas with light gray ro
 Regeneration:
 
 ```sh
-/home/dji/miniconda3/envs/vipe/bin/python tools/merope-review/render_overlays.py
+export MEROPE_POSE_GEOMETRY=path/to/pose_geometry
+python tools/merope-review/render_overlays.py
 MPLCONFIGDIR=/tmp/merope-mpl python ../merope-paper/scripts/supplementary/demo_review/render_real2sim.py 2 4 5 6
 ```
 

@@ -1,4 +1,5 @@
 """Render selected evaluation clips with calibrated trajectories; retain native frames."""
+import os
 import sys,json,hashlib
 from pathlib import Path
 import numpy as np
@@ -9,7 +10,7 @@ ROOT=SITE/'build/merope-review-20260923/site_review'
 DEMO=SITE.parent/'merope-paper/build/supplementary/merope-demo-review-20260923'
 sys.path.insert(0,str(DEMO/'overlay_fix'))
 from render import viz,decode,encode
-store=viz.CameraGeometryStore(Path('/cfs/common_users/zhijian.qiao/datasets/wan22_ti2v_5b/multisource_fullframe_49f_v1/evaluation/multisource-fullframe49-geostress10/pose_geometry'))
+store=viz.CameraGeometryStore(Path(os.environ['MEROPE_POSE_GEOMETRY']))
 rows=json.loads((ROOT/'audit_candidates.json').read_text())
 gallery=json.loads((SITE/'_data/merope_demo_gallery.json').read_text())
 receipt_path=ROOT/'overlay_assets.json'

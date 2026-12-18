@@ -161,6 +161,7 @@ exclude:
   - tmp
   - vendor
   - tools/vendor
+  - tools/merope-review
 keep_files:
   - .git
   - .svn
